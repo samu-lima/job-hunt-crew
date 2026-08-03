@@ -91,7 +91,32 @@ def qa_node(state: dict) -> dict:
     review = chat(prompt, max_tokens=500)
     return {"qa_review": review}
 
+def chief_of_staff_node(state: dict) -> dict:
+    tailoring_suggestions = state.get("tailoring_suggestions", "")
+    outreach_message = state.get("outreach_message", "")
+    qa_review = state.get("qa_review", "")
 
+    qa_passed = "status: PASS" in qa_review
+
+    prompt = [
+        {"role": "system", "content": """You are consolidating a job application package for final delivery.
+
+        Produce a clean, final summary with three sections:
+        1. Resume highlights (from tailoring suggestions)
+        2. Outreach message (ready to send)
+        3. QA status (pass/fail, and if fail, what needs manual review)
+
+        Keep the tailoring and outreach content as-is — do not rewrite them, just organize them clearly."""},
+        {"role": "user", "content": f"Tailoring suggestions:\n{tailoring_suggestions}\n\nOutreach message:\n{outreach_message}\n\nQA review:\n{qa_review}"}
+    ]
+
+    consolidated = chat(prompt, max_tokens=800)
+
+    status_line = "✅ READY TO SEND" if qa_passed else "⚠️ NEEDS MANUAL REVIEW — QA flagged issues"
+
+    final_output = f"{status_line}\n\n{consolidated}"
+
+    return {"final_output": final_output}
 
 
 if __name__ == "__main__":
@@ -113,3 +138,7 @@ if __name__ == "__main__":
     state.update(qa_node(state))
     print("\n=== QA REVIEW ===")
     print(state["qa_review"])
+
+    state.update(chief_of_staff_node(state))
+    print("\n=== FINAL OUTPUT (Chief of Staff) ===")
+    print(state["final_output"])
