@@ -22,11 +22,32 @@ def research_node(state: dict) -> dict:
 
     return {"company_research": research_summary}
 
+def tailoring_node(state: dict) -> dict:
+    job_posting = state["job_posting"]
+    company_research = state.get("company_research", "")
 
-# teste rápido, no final do nodes.py ou num arquivo separado
+    prompt = [
+        {"role": "system", "content": f"""You are a resume tailoring assistant. Given a job posting and a candidate's real professional profile, suggest 4-6 specific bullet points the candidate should highlight or emphasize for this application.
+
+Only use facts from the candidate profile below — do not invent experience, skills, or achievements not listed there. If the posting asks for something not covered by the profile, note that as a gap instead of fabricating a match.
+
+{PROFILE_FACTS}"""},
+        {"role": "user", "content": f"Job posting:\n{job_posting}\n\nCompany research:\n{company_research}"}
+    ]
+
+    suggestions = chat(prompt, max_tokens=600)
+    return {"tailoring_suggestions": suggestions}
+
+
+
 if __name__ == "__main__":
     from job_posting import SAMPLE_JOB_POSTING
 
     state = {"job_posting": SAMPLE_JOB_POSTING}
-    result = research_node(state)
-    print(result["company_research"])
+    state.update(research_node(state))
+    print("=== RESEARCH ===")
+    print(state["company_research"])
+
+    state.update(tailoring_node(state))
+    print("\n=== TAILORING ===")
+    print(state["tailoring_suggestions"])
