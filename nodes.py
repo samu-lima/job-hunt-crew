@@ -29,9 +29,9 @@ def tailoring_node(state: dict) -> dict:
     prompt = [
         {"role": "system", "content": f"""You are a resume tailoring assistant. Given a job posting and a candidate's real professional profile, suggest 4-6 specific bullet points the candidate should highlight or emphasize for this application.
 
-Only use facts from the candidate profile below — do not invent experience, skills, or achievements not listed there. If the posting asks for something not covered by the profile, note that as a gap instead of fabricating a match.
+        Only use facts from the candidate profile below — do not invent experience, skills, or achievements not listed there. If the posting asks for something not covered by the profile, note that as a gap instead of fabricating a match.
 
-{PROFILE_FACTS}"""},
+        {PROFILE_FACTS}"""},
         {"role": "user", "content": f"Job posting:\n{job_posting}\n\nCompany research:\n{company_research}"}
     ]
 
@@ -39,6 +39,19 @@ Only use facts from the candidate profile below — do not invent experience, sk
     return {"tailoring_suggestions": suggestions}
 
 
+def outreach_node(state: dict) -> dict:
+    job_posting = state["job_posting"]
+    tailoring_suggestions = state.get("tailoring_suggestions", "")
+
+    prompt = [
+        {"role": "system", "content": """You are drafting a short, professional outreach message (for LinkedIn or email) to accompany a job application.
+
+        Keep it under 150 words. Be specific to the role, not generic. Reference 1-2 concrete points from the candidate's background provided below — do not invent anything beyond what's given. Avoid corporate buzzwords and overly enthusiastic tone; aim for confident and direct."""},
+        {"role": "user", "content": f"Job posting:\n{job_posting}\n\nCandidate's relevant background:\n{tailoring_suggestions}"}
+    ]
+
+    message = chat(prompt, max_tokens=300)
+    return {"outreach_message": message}
 
 if __name__ == "__main__":
     from job_posting import SAMPLE_JOB_POSTING
@@ -51,3 +64,7 @@ if __name__ == "__main__":
     state.update(tailoring_node(state))
     print("\n=== TAILORING ===")
     print(state["tailoring_suggestions"])
+
+    state.update(outreach_node(state))
+    print("\n=== OUTREACH ===")
+    print(state["outreach_message"])
