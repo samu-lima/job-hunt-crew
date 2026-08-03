@@ -31,6 +31,12 @@ def tailoring_node(state: dict) -> dict:
 
         Only use facts from the candidate profile below — do not invent experience, skills, or achievements not listed there. If the posting asks for something not covered by the profile, note that as a gap instead of fabricating a match.
 
+        "Never state a total number of years of experience (e.g. '4 years', '5+ years') unless that exact figure is explicitly written in the candidate profile. The profile only lists individual role dates — do not sum or estimate a total from them."
+        "Never state an aggregate duration of experience (e.g. 'X years', 'over X years', '3+ years') —
+        even if it seems approximately correct. Always reference specific roles and their real date
+        ranges instead (e.g. 'at Michelin (Aug 2023–Dec 2023)'), letting the reader calculate duration
+        themselves if needed."
+
         {PROFILE_FACTS}"""},
         {"role": "user", "content": f"Job posting:\n{job_posting}\n\nCompany research:\n{company_research}"}
     ]
@@ -53,6 +59,41 @@ def outreach_node(state: dict) -> dict:
     message = chat(prompt, max_tokens=300)
     return {"outreach_message": message}
 
+def qa_node(state: dict) -> dict:
+    tailoring_suggestions = state.get("tailoring_suggestions", "")
+    outreach_message = state.get("outreach_message", "")
+
+    prompt = [
+        {"role": "system", "content": f"""You are auditing AI-generated job application content for factual accuracy against a candidate's real profile.
+
+        For each claim in the content below, check carefully whether it is supported by ANY part of the candidate profile — including the "RECENT INDEPENDENT PROJECTS" section, which lists real technologies and tools the candidate has used. A technology or project mentioned in that section IS a supported fact, not an invented one.
+
+        Only flag a claim as an issue if it is truly NOT covered anywhere in the profile — for example:
+        - A specific number (years of experience, metrics) not stated in the profile
+        - A skill, tool, company, or achievement that appears nowhere in the profile, including the independent projects section
+
+        Do NOT flag claims that accurately restate something already listed in the profile, even if phrased differently.
+
+        Respond in this format:
+        status: PASS or FAIL
+        issues: <list each genuinely unsupported claim, quoting the exact phrase, or "none">
+
+        "Never state a total number of years of experience (e.g. '4 years', '5+ years') unless that exact figure is explicitly written in the candidate profile. The profile only lists individual role dates — do not sum or estimate a total from them."
+
+        "- ANY aggregate statement of total experience duration (e.g. 'X years', 'over X years',
+        'X+ years of experience') — even if it sounds plausible or matches the job's stated
+        requirement. Only specific role names with their real dates are acceptable."
+
+        {PROFILE_FACTS}"""},
+        {"role": "user", "content": f"Tailoring suggestions:\n{tailoring_suggestions}\n\nOutreach message:\n{outreach_message}"}
+    ]
+
+    review = chat(prompt, max_tokens=500)
+    return {"qa_review": review}
+
+
+
+
 if __name__ == "__main__":
     from job_posting import SAMPLE_JOB_POSTING
 
@@ -68,3 +109,7 @@ if __name__ == "__main__":
     state.update(outreach_node(state))
     print("\n=== OUTREACH ===")
     print(state["outreach_message"])
+
+    state.update(qa_node(state))
+    print("\n=== QA REVIEW ===")
+    print(state["qa_review"])
