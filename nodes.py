@@ -66,29 +66,26 @@ def qa_node(state: dict) -> dict:
     prompt = [
         {"role": "system", "content": f"""You are auditing AI-generated job application content for factual accuracy against a candidate's real profile.
 
-        For each claim in the content below, check carefully whether it is supported by ANY part of the candidate profile — including the "RECENT INDEPENDENT PROJECTS" section, which lists real technologies and tools the candidate has used. A technology or project mentioned in that section IS a supported fact, not an invented one.
+        For each claim, check TWO things:
+        1. Does this fact exist anywhere in the candidate profile? (Facts from the "RECENT INDEPENDENT PROJECTS" section count as valid.)
+        2. Is it attributed to the CORRECT employer or project? A true fact attached to the wrong company/project is still a hallucination — e.g. if the profile says "used Databricks Jobs orchestration at Project X" and the content claims that happened "at Company Y", that is a misattribution error, even though the underlying fact is real.
 
-        Only flag a claim as an issue if it is truly NOT covered anywhere in the profile — for example:
-        - A specific number (years of experience, metrics) not stated in the profile
-        - A skill, tool, company, or achievement that appears nowhere in the profile, including the independent projects section
+        Only flag a claim as an issue if:
+        - It's a specific number (years of experience, metrics) not stated in the profile, OR
+        - It's a skill, tool, company, or achievement that appears nowhere in the profile, OR
+        - It's a real fact from the profile, but attributed to the wrong employer/project (misattribution)
 
-        Do NOT flag claims that accurately restate something already listed in the profile, even if phrased differently.
+        Do NOT flag claims that accurately restate something already listed in the profile under the correct employer/project.
 
         Respond in this format:
         status: PASS or FAIL
-        issues: <list each genuinely unsupported claim, quoting the exact phrase, or "none">
-
-        "Never state a total number of years of experience (e.g. '4 years', '5+ years') unless that exact figure is explicitly written in the candidate profile. The profile only lists individual role dates — do not sum or estimate a total from them."
-
-        "- ANY aggregate statement of total experience duration (e.g. 'X years', 'over X years',
-        'X+ years of experience') — even if it sounds plausible or matches the job's stated
-        requirement. Only specific role names with their real dates are acceptable."
+        issues: <for each issue, quote the exact phrase AND specify whether it's "invented" (not in profile at all) or "misattributed" (real fact, wrong employer/project — state the correct one), or "none">
 
         {PROFILE_FACTS}"""},
         {"role": "user", "content": f"Tailoring suggestions:\n{tailoring_suggestions}\n\nOutreach message:\n{outreach_message}"}
     ]
 
-    review = chat(prompt, max_tokens=500)
+    review = chat(prompt, max_tokens=600)
     return {"qa_review": review}
 
 def chief_of_staff_node(state: dict) -> dict:
